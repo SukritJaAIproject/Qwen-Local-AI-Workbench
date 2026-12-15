@@ -421,7 +421,8 @@ class FastSurfaceModeTests(_EnvCase):
 
 # =================================================================== ของจริง (Qwen3-Embedding-0.6B)
 EMBED_MODEL = r"D:\LLM\models-embed\Qwen3-Embedding-0.6B-Q8_0.gguf"
-SERVER_EXES = (r"C:\LLM\llama.cpp-b10984\llama-server.exe", r"C:\LLM\llama.cpp\llama-server.exe")
+SERVER_EXES = (r"C:\LLM\llama.cpp-b13304\llama-server.exe", r"C:\LLM\llama.cpp-b10984\llama-server.exe",
+               r"C:\LLM\llama.cpp\llama-server.exe")
 
 PASSAGES = {
     "P1": "ถ้าตู้ชาร์จตัดการจ่ายไฟพร้อมแจ้งเตือน GroundFailure ให้ตรวจความต่อเนื่องของสายดินและค่าความต้านทานดินที่หลักดิน ค่าที่ยอมรับได้ต้องไม่เกิน 5 โอห์ม",

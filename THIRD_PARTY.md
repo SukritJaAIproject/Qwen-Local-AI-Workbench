@@ -17,7 +17,7 @@ The UI also asks the browser for *Leelawadee UI* (a Windows system font) by name
 
 | Component | Used for | License |
 |---|---|---|
-| [llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama-server`, built-in WebUI), build b10984, Windows CUDA 12.4 | model router, embedding server, the chat WebUI that this project re-themes | MIT |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama-server`), build b13304, Windows CUDA 12.4, with the prebuilt WebUI of build b10984 (`ggml-org/llama-ui` on Hugging Face) | model router, embedding server, the chat WebUI that this project re-themes | MIT |
 | [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) 5.4 + `tessdata_best` (tha, eng; optional jpn, chi_sim) | OCR of scanned PDFs and images | Apache-2.0 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [CTranslate2](https://github.com/OpenNMT/CTranslate2), [PyAV](https://github.com/PyAV-Org/PyAV) | speech-to-text service | MIT, MIT, BSD-3-Clause |
 | Whisper large-v3-turbo weights (CTranslate2 conversion) | speech-to-text model | MIT (OpenAI Whisper) — check the converted model's card |
@@ -42,6 +42,8 @@ No model weights are part of this repository. The setup was built and measured w
 - Qwen3-4B-Instruct-2507 (Q4_K_M)
 - Qwen3-Coder-30B-A3B-Instruct (UD-Q4_K_XL)
 - gpt-oss-20b (MXFP4)
+- optional, tested on llama.cpp b13304 with the presets in `models-preset.user.example.ini`: Qwen4-35B-A3B
+  (UD-IQ4_XS), Inkling 2 Mini (UD-Q4_K_XL) and OpenThai 2.0 27B (Q4_K_M), each with its vision projector
 - Qwen3-Embedding-0.6B (Q8_0) for semantic search
 
 Every model has its own license and acceptable-use terms, published on its model card. Many Qwen3-family

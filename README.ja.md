@@ -113,7 +113,7 @@ Qwen Local AI Workbench は、llama.cpp のサーバーと内蔵 WebUI を、チ
 |---|---|---|
 | OS | Windows 11 | ランチャーと停止スクリプトは Windows PowerShell 5.1 |
 | GPU | NVIDIA（新しいドライバー） | 4B モデルは 6 GB で快適、27B を対話的な速度で動かすには VRAM 約 20 GB |
-| llama.cpp | b10984 の Windows CUDA 12.4 版を `C:\LLM\llama.cpp-b10984` に | 画面はこのビルドの WebUI に合わせてあります |
+| llama.cpp | b13304 の Windows CUDA 12.4 版を `C:\LLM\llama.cpp-b13304` に、b10984 の WebUI をその `webui-b10984` フォルダーに | 画面は b10984 の WebUI に合わせてあり、ランチャーが `--path` で配信します（[docs/LLAMA-CPP-B13304.md](docs/LLAMA-CPP-B13304.md)） |
 | Python | 3.13 を `C:\Python313` に + `requirements.txt` | インストーラーで「Customize installation」を選び、この場所を指定します |
 | Git | Git for Windows | clone と更新に使います |
 | モデル | `C:\LLM\models` に GGUF ファイル | **`Qwen3.8-27B-UD-Q4_K_M.gguf` は必須**（ないとランチャーが終了します）。モデルは同梱していません（[THIRD_PARTY.md](THIRD_PARTY.md)） |
@@ -132,9 +132,12 @@ Qwen Local AI Workbench は、llama.cpp のサーバーと内蔵 WebUI を、チ
    C:\Python313\python.exe -m pip install -r C:\LLM\requirements.txt
    ```
 
-3. リポジトリに含まれないものを置きます。llama.cpp の [b10984 リリース](https://github.com/ggml-org/llama.cpp/releases/tag/b10984) から
-   `llama-b10984-bin-win-cuda-12.4-x64.zip` と `cudart-llama-bin-win-cuda-12.4-x64.zip`（CUDA ランタイム）を
-   同じフォルダー `C:\LLM\llama.cpp-b10984` に展開します。次にモデルを `C:\LLM\models` にダウンロードします。
+3. リポジトリに含まれないものを置きます。llama.cpp の [b13304 リリース](https://github.com/ggml-org/llama.cpp/releases/tag/b13304) から
+   `llama-b13304-bin-win-cuda-12.4-x64.zip` と `cudart-llama-bin-win-cuda-12.4-x64.zip`（CUDA ランタイム）を
+   同じフォルダー `C:\LLM\llama.cpp-b13304` に展開します。画面は b10984 の WebUI に合わせてあるので、その WebUI も入れます。
+   [`dist.tar.gz`](https://huggingface.co/buckets/ggml-org/llama-ui/resolve/b10984/dist.tar.gz?download=true)（llama.cpp のビルドが使うビルド済み WebUI。
+   SHA-256 は隣の `dist.tar.gz.sha256`）をダウンロードし、`mkdir C:\LLM\llama.cpp-b13304\webui-b10984` のあと
+   `tar -xzf dist.tar.gz -C C:\LLM\llama.cpp-b13304\webui-b10984` を実行します。次にモデルを `C:\LLM\models` にダウンロードします。
    ファイル名がそのままモデル ID になるので名前は変えないでください（画像入力用のプロジェクターだけは名前の変更が必要です）。
 
    | ファイル | 入手先 | サイズ | 用途 |
@@ -152,6 +155,7 @@ Qwen Local AI Workbench は、llama.cpp のサーバーと内蔵 WebUI を、チ
    ```powershell
    Copy-Item C:\LLM\ui-config.example.json C:\LLM\ui-config.json
    Copy-Item C:\LLM\projects\settings.example.json C:\LLM\projects\settings.json
+   Copy-Item C:\LLM\models-preset.user.example.ini C:\LLM\models-preset.user.ini
    ```
 
    コピーした `projects\settings.json` の `"lang"` を `"ja"` にすると、最初から日本語で起動します（既定はタイ語）。
@@ -178,6 +182,8 @@ Qwen Local AI Workbench は、llama.cpp のサーバーと内蔵 WebUI を、チ
   サーバーが作った確認内容（コードの全文、コマンド、差分）を見てあなたが許可するまで実行されません。
 - llama.cpp のエージェントモード（既定でオン）が提供する内蔵ツール（ファイル操作とコマンド）は、このガードと 2 段階の確認を
   通りません。WebUI の許可ダイアログだけが関門です。使わない場合はランチャーを `-Agent:$false` 付きで起動してください。
+  llama.cpp b13304 では各モデルのプロセスがトークンを確認しない（ルーターは従来どおり確認する）ため、
+  `models-preset.user.ini` の `[*]` にある `agent = off` でそちらのツールを止めています。この行がないとランチャーが警告します。
 - プロジェクトごとの **Bypass permissions**（既定でオフ）をオンにすると、許可がすべて自動になります。
 - 文書やテキストなど実行形式でない新しいファイルは、書き込みできる場所に確認なしで作られることがあります。
 - 詳しくは英語版の [Security notes](README.md#security-notes) をご覧ください。
@@ -187,7 +193,8 @@ Qwen Local AI Workbench は、llama.cpp のサーバーと内蔵 WebUI を、チ
 - **固定パス:** `C:\LLM`、`C:\Python313`、`%USERPROFILE%\anaconda3`、conda 環境 `flexxfast`、`D:\LLM\models-embed`
   を前提にしています（[#2](https://github.com/SukritJaAIproject/Qwen-Local-AI-Workbench/issues/2)）。
 - **Windows 専用:** ランチャー、Office 連携、プロセス管理は Windows に依存しています。
-- **llama.cpp b10984 の WebUI に合わせた画面:** 新しいビルドでは画面側の調整が必要になることがあります。
+- **llama.cpp b10984 の WebUI に合わせた画面:** ランチャーがこの WebUI を `llama.cpp-b13304\webui-b10984` から配信するので本体は更新できますが、
+  新しい WebUI では画面側の調整が必要になることがあります。
 - **サンドボックスは一部のみ:** Python は任意の Docker サンドボックスで動かせますが、シェルのコマンド、Office 連携、
   llama.cpp の内蔵ツールはホスト上で動きます。
 - コードのコメントやログの多くはタイ語です。

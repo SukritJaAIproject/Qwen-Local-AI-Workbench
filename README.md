@@ -30,7 +30,7 @@ in the chat.
 | | |
 |---|---|
 | **Runs on** | Windows 11 with an NVIDIA GPU: 6 GB runs the 4B model well; the 27B wants about 20 GB of VRAM (42.8 tok/s on an RTX 4090 eGPU) |
-| **Models** | Set up for Qwen3.8-27B (with vision), Qwen3-4B, Qwen3-Coder-30B-A3B and gpt-oss-20b; other GGUF files in `C:\LLM\models` show up in the model picker |
+| **Models** | Set up for Qwen3.8-27B (with vision), Qwen3-4B, Qwen3-Coder-30B-A3B and gpt-oss-20b, with tested presets for Qwen4-35B-A3B, Inkling 2 Mini and OpenThai 2.0; other GGUF files in `C:\LLM\models` show up in the model picker |
 | **Languages** | ไทย · English · 日本語 · 中文 for the interface, tool messages, the Doctor report, research reports, dictation and OCR ([details](#languages)) |
 | **Privacy** | Every service listens on `127.0.0.1` behind tokens and Origin/Host checks; commands, code and file edits wait for your approval ([security notes](#security-notes)) |
 | **Install** | Clone into `C:\LLM`, add llama.cpp and the model files, double-click `Qwen38.cmd` ([quick start](#quick-start)) |
@@ -426,7 +426,7 @@ Other measurements from the same machine:
 | OS | Windows 11 | Developed on 10.0.26200; launcher and stop scripts are Windows PowerShell 5.1 |
 | Git | any recent Git for Windows | Only needed to clone and update the code |
 | GPU | NVIDIA, recent driver | Developed with driver 596.71. 6 GB runs the 4B model well; the 27B needs about 20 GB of VRAM for interactive speed |
-| llama.cpp | b10984 Windows CUDA 12.4 build in `C:\LLM\llama.cpp-b10984` | The UI layer is mapped to this build's WebUI; newer builds may need selector updates (see DESIGN.md §4) |
+| llama.cpp | b13304 Windows CUDA 12.4 build in `C:\LLM\llama.cpp-b13304`, plus the WebUI of b10984 in its `webui-b10984` folder | The UI layer is mapped to the b10984 WebUI, which the launcher serves with `--path`; a newer WebUI may need selector updates (see DESIGN.md §4 and [docs/LLAMA-CPP-B13304.md](docs/LLAMA-CPP-B13304.md)) |
 | Python | 3.13 installed to `C:\Python313` + `requirements.txt` | Choose "Customize installation" and set that location: the launcher, `restart_svc.ps1` and the tests call `C:\Python313\python.exe`. Hub is standard library only; document tools need PyMuPDF, python-docx, openpyxl, defusedxml, NumPy, Pillow; the default web-search provider needs DDGS |
 | Models | GGUF files in `C:\LLM\models` | **`Qwen3.8-27B-UD-Q4_K_M.gguf` is required** (the launcher exits without it); the others are optional. Not included; see [THIRD_PARTY.md](THIRD_PARTY.md). Embedding model expected at `D:\LLM\models-embed\Qwen3-Embedding-0.6B-Q8_0.gguf` |
 | Anaconda | optional | Python tool kernel and Office bridge: `%USERPROFILE%\anaconda3\python.exe` by default (jupyter_client, ipykernel, pandas, matplotlib, plotly, pywin32, psutil); point `QWEN_PY_KERNEL_PYTHON` / `QWEN_OFFICE_PYTHON` at another interpreter if yours lives elsewhere |
@@ -451,8 +451,12 @@ Other measurements from the same machine:
    ```
 
 3. Add the parts that are not in the repository (both folders are git-ignored). From the llama.cpp
-   [b10984 release](https://github.com/ggml-org/llama.cpp/releases/tag/b10984), unzip `llama-b10984-bin-win-cuda-12.4-x64.zip` and
-   `cudart-llama-bin-win-cuda-12.4-x64.zip` (the CUDA runtime) into the same folder, `C:\LLM\llama.cpp-b10984`.
+   [b13304 release](https://github.com/ggml-org/llama.cpp/releases/tag/b13304), unzip `llama-b13304-bin-win-cuda-12.4-x64.zip` and
+   `cudart-llama-bin-win-cuda-12.4-x64.zip` (the CUDA runtime) into the same folder, `C:\LLM\llama.cpp-b13304`.
+   The UI layer is mapped to the WebUI of build b10984, so add that WebUI as a subfolder: download
+   [`dist.tar.gz`](https://huggingface.co/buckets/ggml-org/llama-ui/resolve/b10984/dist.tar.gz?download=true), the
+   prebuilt WebUI that llama.cpp's own build fetches (its SHA-256 is in `dist.tar.gz.sha256` beside it), then run
+   `mkdir C:\LLM\llama.cpp-b13304\webui-b10984` and `tar -xzf dist.tar.gz -C C:\LLM\llama.cpp-b13304\webui-b10984`.
    Then download the models into `C:\LLM\models`. The file name is the model id, so keep the names as they are,
    except for the vision projector, which has to be renamed:
 
@@ -463,6 +467,9 @@ Other measurements from the same machine:
    | `Qwen3-4B-Instruct-2507-Q4_K_M.gguf` | [unsloth/Qwen3-4B-Instruct-2507-GGUF](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF) | 2.5 GB | optional: the Fast chip, chat summaries, research |
    | `Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf` | [unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF](https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF) | 17.7 GB | optional |
    | `gpt-oss-20b-MXFP4.gguf` | [ggml-org/gpt-oss-20b-GGUF](https://huggingface.co/ggml-org/gpt-oss-20b-GGUF) | 12.1 GB | optional |
+   | `Qwen4-35B-A3B-UD-IQ4_XS.gguf`: merge the two parts in `UD-IQ4_XS/` with `llama-gguf-split --merge` | [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) | 32.0 GB | optional: preset in `models-preset.user.example.ini`; for images rename `mmproj-BF16.gguf` to `mmproj-Qwen4-35B-A3B-BF16.gguf` |
+   | `Inkling-2-Mini-UD-Q4_K_XL.gguf` | [unsloth/Inkling-2-Mini-GGUF](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) | 17.6 GB | optional: preset in the example file; for images rename `mmproj-F16.gguf` to `mmproj-Inkling-2-Mini-F16.gguf` |
+   | `openthai2.0-qwen3.8-27b-Q4_K_M.gguf`, renamed to `OpenThai-2.0-27B-Q4_K_M.gguf` | [iapp/openthai2.0-qwen3.8-27b-GGUF](https://huggingface.co/iapp/openthai2.0-qwen3.8-27b-GGUF) | 16.8 GB | optional: Thai fine-tune, preset in the example file; for images rename its mmproj to `mmproj-OpenThai-2.0-27B-F16.gguf` |
 
    Semantic search uses `Qwen3-Embedding-0.6B-Q8_0.gguf` (0.6 GB, from
    [Qwen/Qwen3-Embedding-0.6B-GGUF](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF)) in `D:\LLM\models-embed`. Each model has
@@ -472,7 +479,7 @@ Other measurements from the same machine:
    ```powershell
    Copy-Item C:\LLM\ui-config.example.json C:\LLM\ui-config.json
    Copy-Item C:\LLM\projects\settings.example.json C:\LLM\projects\settings.json   # optional: English UI (default is Thai)
-   Copy-Item C:\LLM\models-preset.user.example.ini C:\LLM\models-preset.user.ini   # optional: GPU overrides
+   Copy-Item C:\LLM\models-preset.user.example.ini C:\LLM\models-preset.user.ini   # recommended: tools off in model processes, GPU overrides
    Copy-Item C:\LLM\mcp-local\config.example.json C:\LLM\mcp-local\config.json     # optional: narrow tool write access
    ```
 
@@ -609,11 +616,15 @@ The model can run tools on your computer, so the stack is built around keeping i
   server, both MCP servers and STT require `Authorization: Bearer <token>` (from `secrets/local-services.token`,
   compared in constant time). The hub adds the token server-side when it proxies; the page receives it only for its
   MCP connections. The remote prompt gateway uses its own key (`GATEWAY_API_KEY`). llama-server itself does not
-  check the Host header; it relies on the token.
+  check the Host header; it relies on the token. On llama.cpp b13304 the per-model processes that the router starts
+  no longer check the token (the router still does); see the next point.
 - **Origin and Host checks** on the hub, MCP and STT block other web pages and DNS rebinding. CORS answers only the
   stack's own ports, without credentials.
-- **Agent mode is on by default.** The router runs with llama.cpp's `--agent`, which adds llama-server's built-in
-  host tools (files and commands) and its MCP CORS proxy. Those tools do **not** go through the policy guard,
+- **Agent mode is on by default.** The router runs with llama.cpp's agent mode (`LLAMA_ARG_AGENT=1` when a preset
+  is in use, `--agent` otherwise), which adds llama-server's built-in host tools (files and commands) and its MCP
+  CORS proxy. Because the model processes behind the router do not check the token on b13304, `agent = off` under
+  `[*]` in `models-preset.user.ini` keeps these tools off there; the launcher warns when that line is missing, and
+  in its fallback mode without a preset. Those tools do **not** go through the policy guard,
   the two-step confirmation or the audit log below; the WebUI's permission prompt is the only gate, and
   **Bypass permissions** (off by default, per project) removes it. The hub runs their shell commands with
   credentials stripped from the environment and refuses them in Plan mode. Start the launcher with `-Agent:$false`
@@ -694,8 +705,10 @@ Anaconda kernel, the embedding service) are skipped there.
   `D:\LLM\models-embed`. A configurable install root is the first thing to fix for other machines
   ([#2](https://github.com/SukritJaAIproject/Qwen-Local-AI-Workbench/issues/2)).
 - **Windows only.** Launcher, Office bridge, WMI process handling and keep-awake are Windows-specific.
-- **Tied to one llama.cpp WebUI build.** The UI layer injects into the WebUI of b10984; newer builds may move
-  elements. The DOM map in [docs/DESIGN.md](docs/DESIGN.md) is the place to update.
+- **Tied to one llama.cpp WebUI build.** The UI layer injects into the WebUI of b10984. The launcher serves that
+  WebUI from `llama.cpp-b13304\webui-b10984`, so the binaries can move on, but a newer WebUI may move elements
+  (the b13304 one also upgrades the browser's chat database on first open). The DOM map in
+  [docs/DESIGN.md](docs/DESIGN.md) is the place to update.
 - **Sandboxing is partial.** Python can run in the optional Docker sandbox; shell commands, the Office bridge and
   llama.cpp's built-in agent tools still run on the host.
 - **Web search** without an API key goes through DDGS, which queries several public search engines; they can

@@ -57,7 +57,7 @@ import urllib.parse
 import urllib.request
 
 # ---------------------------------------------------------------- ที่อยู่ไฟล์
-LLAMA_SERVER = r"C:\LLM\llama.cpp-b10984\llama-server.exe"
+LLAMA_SERVER = r"C:\LLM\llama.cpp-b13304\llama-server.exe"
 DEFAULT_MODELS_DIR = r"C:\LLM\models"
 DEFAULT_OUT_DIR = r"C:\LLM"
 LOG_DIR = r"C:\LLM\logs"
