@@ -16,7 +16,8 @@ This project grew on one Windows 11 laptop, so a few things are unusual (see *Ro
 
 - Paths assume `C:\LLM` and `C:\Python313`. Making the install root configurable is an open task ([#2](https://github.com/SukritJaAIproject/Qwen-Local-AI-Workbench/issues/2)).
 - Most code comments and log messages are in Thai. English translations are welcome ([#1](https://github.com/SukritJaAIproject/Qwen-Local-AI-Workbench/issues/1)).
-- The UI layer is tied to the llama.cpp WebUI of build b10984. The DOM map lives in `docs/DESIGN.md`.
+- The UI layer is tied to the llama.cpp WebUI of build b10984, which the launcher serves next to the b13304 binaries
+  (see `docs/LLAMA-CPP-B13304.md`). The DOM map lives in `docs/DESIGN.md`.
 
 ## Development setup
 

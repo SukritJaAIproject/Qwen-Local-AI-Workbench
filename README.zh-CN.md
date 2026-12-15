@@ -106,7 +106,7 @@ Qwen Local AI Workbench 用一个简洁、以聊天为中心的界面包装了 l
 |---|---|---|
 | 操作系统 | Windows 11 | 启动和停止脚本使用 Windows PowerShell 5.1 |
 | GPU | NVIDIA（较新的驱动） | 4B 模型 6 GB 显存即可流畅运行；27B 要达到可交互的速度需要约 20 GB 显存 |
-| llama.cpp | b10984 的 Windows CUDA 12.4 版本，放在 `C:\LLM\llama.cpp-b10984` | 界面是按这个版本的 WebUI 适配的 |
+| llama.cpp | b13304 的 Windows CUDA 12.4 版本，放在 `C:\LLM\llama.cpp-b13304`，并把 b10984 的 WebUI 放在其中的 `webui-b10984` 文件夹 | 界面是按 b10984 的 WebUI 适配的，由启动器用 `--path` 提供（见 [docs/LLAMA-CPP-B13304.md](docs/LLAMA-CPP-B13304.md)） |
 | Python | 3.13，安装到 `C:\Python313`，并安装 `requirements.txt` | 安装时选择 “Customize installation” 并指定这个位置 |
 | Git | Git for Windows | 用于 clone 和更新 |
 | 模型 | GGUF 文件放在 `C:\LLM\models` | **`Qwen3.8-27B-UD-Q4_K_M.gguf` 是必需的**（没有它启动脚本会退出）。仓库不包含模型（见 [THIRD_PARTY.md](THIRD_PARTY.md)） |
@@ -124,8 +124,12 @@ Qwen Local AI Workbench 用一个简洁、以聊天为中心的界面包装了 l
    C:\Python313\python.exe -m pip install -r C:\LLM\requirements.txt
    ```
 
-3. 放入仓库中没有的部分：从 llama.cpp 的 [b10984 版本](https://github.com/ggml-org/llama.cpp/releases/tag/b10984) 下载 `llama-b10984-bin-win-cuda-12.4-x64.zip` 和
-   `cudart-llama-bin-win-cuda-12.4-x64.zip`（CUDA 运行库），解压到同一个文件夹 `C:\LLM\llama.cpp-b10984`。
+3. 放入仓库中没有的部分：从 llama.cpp 的 [b13304 版本](https://github.com/ggml-org/llama.cpp/releases/tag/b13304) 下载 `llama-b13304-bin-win-cuda-12.4-x64.zip` 和
+   `cudart-llama-bin-win-cuda-12.4-x64.zip`（CUDA 运行库），解压到同一个文件夹 `C:\LLM\llama.cpp-b13304`。
+   界面是按 b10984 的 WebUI 适配的，所以还要放入这个 WebUI：下载
+   [`dist.tar.gz`](https://huggingface.co/buckets/ggml-org/llama-ui/resolve/b10984/dist.tar.gz?download=true)（llama.cpp 构建时使用的预构建 WebUI，
+   SHA-256 见旁边的 `dist.tar.gz.sha256`），先 `mkdir C:\LLM\llama.cpp-b13304\webui-b10984`，再运行
+   `tar -xzf dist.tar.gz -C C:\LLM\llama.cpp-b13304\webui-b10984`。
    然后把模型下载到 `C:\LLM\models`。文件名就是模型 ID，请保持原名；只有图像输入用的投影文件需要改名：
 
    | 文件 | 来源 | 大小 | 用途 |
@@ -143,6 +147,7 @@ Qwen Local AI Workbench 用一个简洁、以聊天为中心的界面包装了 l
    ```powershell
    Copy-Item C:\LLM\ui-config.example.json C:\LLM\ui-config.json
    Copy-Item C:\LLM\projects\settings.example.json C:\LLM\projects\settings.json
+   Copy-Item C:\LLM\models-preset.user.example.ini C:\LLM\models-preset.user.ini
    ```
 
    把复制出来的 `projects\settings.json` 中的 `"lang"` 改成 `"zh"`，启动后就是中文界面（默认是泰文）。
@@ -166,7 +171,8 @@ Qwen Local AI Workbench 用一个简洁、以聊天为中心的界面包装了 l
 - 会改动电脑的操作（运行命令或 Python、编辑或覆盖文件、创建脚本、写入 Office 文档等）在你查看服务器生成的确认内容
   （完整代码、命令或差异）并批准之前不会执行。
 - llama.cpp 智能体模式（默认开启）提供的内置工具（文件操作和命令）不经过上述守卫和两步确认，WebUI 的权限提示是唯一的关卡。
-  不需要时请用 `-Agent:$false` 参数启动。
+  不需要时请用 `-Agent:$false` 参数启动。在 llama.cpp b13304 中，各模型进程不再检查令牌（路由器仍然检查），
+  因此 `models-preset.user.ini` 的 `[*]` 中的 `agent = off` 会关闭这些进程里的工具；缺少这一行时启动器会发出警告。
 - 为某个项目打开 **Bypass permissions**（默认关闭）后，所有批准都会自动完成。
 - 文档、文本等非可执行类型的新文件，可能会在可写位置中无需确认就被创建。
 - 详细内容请看英文版的 [Security notes](README.md#security-notes)。
@@ -176,7 +182,8 @@ Qwen Local AI Workbench 用一个简洁、以聊天为中心的界面包装了 l
 - **固定路径：** 默认使用 `C:\LLM`、`C:\Python313`、`%USERPROFILE%\anaconda3`、conda 环境 `flexxfast` 和
   `D:\LLM\models-embed`（[#2](https://github.com/SukritJaAIproject/Qwen-Local-AI-Workbench/issues/2)）。
 - **仅支持 Windows：** 启动脚本、Office 联动和进程管理都依赖 Windows。
-- **界面按 llama.cpp b10984 的 WebUI 适配：** 更新的版本可能需要调整界面。
+- **界面按 llama.cpp b10984 的 WebUI 适配：** 启动器从 `llama.cpp-b13304\webui-b10984` 提供这个 WebUI，所以 llama.cpp 程序本身可以升级，
+  但更新的 WebUI 可能需要调整界面。
 - **沙箱只覆盖一部分：** Python 可以在可选的 Docker 沙箱中运行，但命令行、Office 联动和 llama.cpp 的内置工具在主机上运行。
 - 代码注释和日志大多是泰文。
 

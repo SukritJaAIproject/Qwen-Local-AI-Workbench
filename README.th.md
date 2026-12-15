@@ -109,7 +109,7 @@ Qwen Local AI Workbench ครอบเซิร์ฟเวอร์ llama.cpp 
 |---|---|---|
 | ระบบปฏิบัติการ | Windows 11 | สคริปต์เปิดและปิดระบบใช้ Windows PowerShell 5.1 |
 | GPU | NVIDIA (ไดรเวอร์รุ่นใหม่) | 6 GB รันโมเดล 4B ได้ลื่น ส่วน 27B ต้องมี VRAM ราว 20 GB ถึงจะเร็วพอใช้งานโต้ตอบ |
-| llama.cpp | รุ่น b10984 สำหรับ Windows CUDA 12.4 ไว้ที่ `C:\LLM\llama.cpp-b10984` | หน้าจอปรับให้เข้ากับ WebUI ของรุ่นนี้ |
+| llama.cpp | รุ่น b13304 สำหรับ Windows CUDA 12.4 ไว้ที่ `C:\LLM\llama.cpp-b13304` และ WebUI ของรุ่น b10984 ในโฟลเดอร์ย่อย `webui-b10984` | หน้าจอปรับให้เข้ากับ WebUI ของรุ่น b10984 ซึ่งตัวเปิดเสิร์ฟด้วย `--path` (ดู [docs/LLAMA-CPP-B13304.md](docs/LLAMA-CPP-B13304.md)) |
 | Python | 3.13 ติดตั้งที่ `C:\Python313` + `requirements.txt` | ตอนติดตั้งเลือก "Customize installation" แล้วกำหนดตำแหน่งนี้ |
 | Git | Git for Windows | ใช้ clone และอัปเดตโค้ด |
 | โมเดล | ไฟล์ GGUF ใน `C:\LLM\models` | **ต้องมี `Qwen3.8-27B-UD-Q4_K_M.gguf`** (ไม่มีแล้วตัวเปิดระบบจะหยุด) ไม่ได้แนบโมเดลมาใน repo (ดู [THIRD_PARTY.md](THIRD_PARTY.md)) |
@@ -127,8 +127,12 @@ Qwen Local AI Workbench ครอบเซิร์ฟเวอร์ llama.cpp 
    C:\Python313\python.exe -m pip install -r C:\LLM\requirements.txt
    ```
 
-3. ใส่ส่วนที่ไม่มีใน repo: จาก [llama.cpp รุ่น b10984](https://github.com/ggml-org/llama.cpp/releases/tag/b10984) ให้แตกไฟล์ `llama-b10984-bin-win-cuda-12.4-x64.zip` และ
-   `cudart-llama-bin-win-cuda-12.4-x64.zip` (ไลบรารี CUDA) ลงโฟลเดอร์เดียวกันคือ `C:\LLM\llama.cpp-b10984` จากนั้น
+3. ใส่ส่วนที่ไม่มีใน repo: จาก [llama.cpp รุ่น b13304](https://github.com/ggml-org/llama.cpp/releases/tag/b13304) ให้แตกไฟล์ `llama-b13304-bin-win-cuda-12.4-x64.zip` และ
+   `cudart-llama-bin-win-cuda-12.4-x64.zip` (ไลบรารี CUDA) ลงโฟลเดอร์เดียวกันคือ `C:\LLM\llama.cpp-b13304`
+   หน้าจอผูกกับ WebUI ของรุ่น b10984 จึงต้องใส่ WebUI นั้นเป็นโฟลเดอร์ย่อยด้วย: ดาวน์โหลด
+   [`dist.tar.gz`](https://huggingface.co/buckets/ggml-org/llama-ui/resolve/b10984/dist.tar.gz?download=true)
+   (WebUI สำเร็จรูปที่ build ของ llama.cpp ใช้ ค่า SHA-256 อยู่ใน `dist.tar.gz.sha256` ข้างกัน) แล้วรัน
+   `mkdir C:\LLM\llama.cpp-b13304\webui-b10984` และ `tar -xzf dist.tar.gz -C C:\LLM\llama.cpp-b13304\webui-b10984` จากนั้น
    ดาวน์โหลดโมเดลลง `C:\LLM\models` ชื่อไฟล์คือ id ของโมเดล จึงต้องใช้ชื่อเดิม ยกเว้นไฟล์ projector สำหรับอ่านรูป
    ที่ต้องเปลี่ยนชื่อ
 
@@ -146,6 +150,7 @@ Qwen Local AI Workbench ครอบเซิร์ฟเวอร์ llama.cpp 
 
    ```powershell
    Copy-Item C:\LLM\ui-config.example.json C:\LLM\ui-config.json
+   Copy-Item C:\LLM\models-preset.user.example.ini C:\LLM\models-preset.user.ini
    ```
 
 5. ดับเบิลคลิก `C:\LLM\Qwen38.cmd` เพื่อเปิดระบบ หรือสั่งจาก PowerShell
@@ -170,6 +175,8 @@ Qwen Local AI Workbench ครอบเซิร์ฟเวอร์ llama.cpp 
   จะไม่รันจนกว่าคุณจะดูรายละเอียดที่เซิร์ฟเวอร์สร้าง (โค้ดเต็ม คำสั่ง หรือ diff) แล้วกดอนุญาต
 - เครื่องมือในตัวของโหมด agent ของ llama.cpp (เปิดอยู่ตั้งแต่แรก: จัดการไฟล์และรันคำสั่ง) ไม่ผ่านด่านตรวจและการยืนยันสองขั้นนี้
   มีเพียงหน้าขออนุญาตของ WebUI เป็นด่านเดียว ถ้าไม่ใช้ ให้เปิดระบบด้วย `-Agent:$false`
+  ใน llama.cpp b13304 โปรเซสของแต่ละโมเดลไม่ตรวจโทเคนแล้ว (router ยังตรวจตามเดิม) บรรทัด `agent = off` ใต้ `[*]`
+  ใน `models-preset.user.ini` จึงปิดเครื่องมือในโปรเซสเหล่านั้นไว้ ถ้าไม่มีบรรทัดนี้ตัวเปิดจะเตือน
 - เปิด **Bypass permissions** (ปิดอยู่ตั้งแต่แรก ตั้งแยกต่อโปรเจกต์) แล้วการอนุญาตทั้งหมดจะผ่านอัตโนมัติ
 - ไฟล์ใหม่ที่ไม่ใช่ไฟล์ทำงานได้ (เอกสาร ข้อความ ข้อมูล ฯลฯ) อาจถูกสร้างในโฟลเดอร์ที่เขียนได้โดยไม่ต้องยืนยัน
 - รายละเอียดทั้งหมดอยู่ที่ [Security notes](README.md#security-notes) ในฉบับภาษาอังกฤษ
@@ -179,7 +186,8 @@ Qwen Local AI Workbench ครอบเซิร์ฟเวอร์ llama.cpp 
 - **path ตายตัว:** ระบบคาดว่าจะมี `C:\LLM`, `C:\Python313`, `%USERPROFILE%\anaconda3`, conda env ชื่อ `flexxfast`
   และ `D:\LLM\models-embed` ([#2](https://github.com/SukritJaAIproject/Qwen-Local-AI-Workbench/issues/2))
 - **ใช้ได้เฉพาะ Windows:** ตัวเปิดระบบ การเชื่อม Office และการจัดการโปรเซสพึ่ง Windows
-- **ผูกกับ WebUI ของ llama.cpp รุ่น b10984:** รุ่นใหม่กว่าอาจต้องปรับส่วนหน้าจอ
+- **ผูกกับ WebUI ของ llama.cpp รุ่น b10984:** ตัวเปิดเสิร์ฟ WebUI รุ่นนี้จาก `llama.cpp-b13304\webui-b10984` จึงอัปเดตตัวโปรแกรม llama.cpp ได้
+  แต่ WebUI รุ่นใหม่กว่าอาจต้องปรับส่วนหน้าจอ
 - **sandbox ยังไม่ครอบคลุมทั้งหมด:** Python รันใน Docker sandbox ได้ (ไม่บังคับ) แต่คำสั่ง shell, การเชื่อม Office
   และเครื่องมือในตัวของ llama.cpp ยังรันบนเครื่องจริง
 
