@@ -83,6 +83,8 @@
     * Router launches default to --agent on every port: native host tools and MCP CORS proxy enabled.
       Use -Agent:$false to disable them for a launch. Native tools are separate from protected MCP tools.
       Loopback binding, API-key file, explicit CORS origins and no CORS credentials remain enabled.
+    * [2026-12-15] With a preset the router gets LLAMA_ARG_AGENT=1 instead of --agent, and [*] agent = off in
+      models-preset.user.ini keeps the tools off in the model processes, which accept requests without a token on b13304.
 
   ความปลอดภัย (2026-09-30; proxy removal applies when Agent is disabled)
     * บริการที่รันค้าง (MCP ×2, ตัวตั้งเวลา, Gateway, hub, llama-server) เปิดผ่าน WMI Win32_Process.Create
@@ -231,8 +233,10 @@ if ($IdleTimeoutSec -lt 1 -or $IdleTimeoutSec -gt 3600) { $IdleTimeoutSec = 180 
 # ผลลัพธ์ของโหมด -NonInteractive: 'done' | 'busy' | 'failed' + เหตุผล (บรรทัดสุดท้ายของ log ที่ hub แสดง)
 $Outcome = 'done'
 $OutcomeWhy = ''
-$LlamaDir = 'C:\LLM\llama.cpp-b10984'
+$LlamaDir = 'C:\LLM\llama.cpp-b13304'
 $Server   = Join-Path $LlamaDir 'llama-server.exe'
+# หน้าแชตเดิมของ b10984 ที่เสิร์ฟด้วย --path (เหตุผลอยู่ใน Get-RouterArgs และ docs/LLAMA-CPP-B13304.md)
+$WebUiDir = Join-Path $LlamaDir 'webui-b10984'
 # C:\LLM\models เป็น junction ชี้ไป D:\LLM\models (ย้ายเมื่อ 2026-09-16)
 # ใช้ path เดิมต่อไปได้ทุกที่ ถ้าจะย้ายกลับให้ลบ junction แล้วคัดลอกไฟล์คืน
 $Model    = 'C:\LLM\models\Qwen3.8-27B-UD-Q4_K_M.gguf'
@@ -649,10 +653,21 @@ function Get-CorsOrigins {
 # เทียบ GPU/preset (gpu_profile --compare-running) ไม่รู้เรื่อง flag พวกนี้ ถ้าไม่ตรวจเอง router ตัวเดิมที่ยังเปิด
 # /cors-proxy + CORS เปิดกว้างจะถูกปล่อยไว้ "เพราะ GPU เหมือนเดิม" ไปจนกว่าจะรีบูตเครื่อง
 function Get-RouterInsecureReason([int]$RouterPid) {
-    $cl = (Get-CimInstance Win32_Process -Filter "ProcessId=$RouterPid" -ErrorAction SilentlyContinue).CommandLine
+    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$RouterPid" -ErrorAction SilentlyContinue
+    $cl = $proc.CommandLine
     if (-not $cl) { return '' }        # อ่าน command line ไม่ได้ — ไม่รีสตาร์ตเพราะเดาเอา
-    $hasAgent = $cl -match '\s(-ag|--agent)(\s|$)'
-    if ($Agent -and -not $hasAgent) {
+    $cliAgent = $cl -match '\s(-ag|--agent)(\s|$)'
+    # [2026-12-15] เครื่องมือในตัวเปิดให้ router ทาง LLAMA_ARG_AGENT แล้ว (เหตุผลใน Start-Router) — อ่านได้จากบรรทัดคำสั่งของ
+    # cmd.exe ที่ครอบ router อยู่  ไม่มีตัวครอบ (รอบที่ถอยไป Start-Process) = ถาม router ตรงๆ ว่า /tools เปิดอยู่ไหม
+    $hasAgent = $cliAgent
+    if (-not $hasAgent -and $proc.ParentProcessId) {
+        $wrap = Get-CimInstance Win32_Process -Filter "ProcessId=$($proc.ParentProcessId)" -ErrorAction SilentlyContinue
+        $hasAgent = [string]$wrap.CommandLine -match 'LLAMA_ARG_AGENT=1'
+    }
+    if ($Agent -and $cliAgent -and $cl -match '--models-preset\s') {
+        return 'router ส่ง --agent ต่อให้โปรเซสโมเดล (โปรแกรมในเครื่องสั่งรันคำสั่งได้โดยไม่มีโทเคน)'
+    }
+    if ($Agent -and -not $hasAgent -and (Test-RouterAuth $Port '/tools') -ne $true) {
         return 'router ยังไม่ได้เปิดโหมด --agent ตามค่าของตัวเปิด'
     }
     if (-not $Agent -and ($cl -match '--(ui|webui)-mcp-proxy(\s|$)' -or $hasAgent)) {
@@ -696,7 +711,16 @@ function Get-RouterArgs([bool]$UsePreset, [string]$PresetPath) {
         '--cors-origins', (Get-CorsOrigins)
         '--no-cors-credentials'
     )
-    if ($Agent) { $argv += '--agent' }
+    # [2026-12-15] มี preset = ไม่ใส่ --agent ตรงนี้: ค่าบน command line ของ router ถูกส่งต่อให้โปรเซสโมเดลทุกตัว ซึ่งใน b13304
+    # ไม่ขอโทเคน — Start-Router เปิดให้ router ตัวเดียวแทน  โหมดสำรอง (ไม่มี preset) ยังใช้แบบเดิมเพราะไม่มีที่สั่งปิดให้โมเดล
+    if ($Agent -and -not $UsePreset) { $argv += '--agent' }
+    # [2026-12-15] หน้าแชตในตัวของ b13304 เป็นรุ่นใหม่: ยกฐานข้อมูลแชตในเบราว์เซอร์เป็นรุ่น 2 ตั้งแต่เปิดครั้งแรก (ย้อนกลับยาก)
+    # และไม่มีบางจุดที่ webui-enhance.js ใช้ — จึงเสิร์ฟหน้าแชตเดิมจากไฟล์ ไม่มีโฟลเดอร์ = เตือนแล้วใช้หน้าแชตในตัว
+    if ($WebUiDir -and (Test-Path -LiteralPath "$WebUiDir\index.html")) {
+        $argv += @('--path', $WebUiDir)
+    } elseif ($WebUiDir) {
+        Write-Host "        คำเตือน: ไม่พบหน้าแชตเดิมที่ $WebUiDir — ใช้หน้าแชตในตัวของ llama-server" -ForegroundColor Yellow
+    }
     # API key = ไฟล์โทเคนเดียวกับ MCP (ดู "ความปลอดภัย" หัวไฟล์) ส่งเป็น path เสมอ ห้ามใช้ --api-key <ค่า>:
     # command line ของ process ใครในเครื่องก็อ่านได้ และ router ส่ง argv ต่อให้โมเดลลูกด้วย
     # ไฟล์ใช้ไม่ได้ (ไม่มี / มี BOM) = เปิดแบบไม่มีคีย์ตามเดิม ดีกว่าเปิดแล้วทุกแชต 401
@@ -731,8 +755,17 @@ function Start-Router([bool]$UsePreset, [string]$PresetPath) {
     # CUDA_VISIBLE_DEVICES ส่งต่อเฉพาะเมื่อผู้เรียกตั้งไว้ (รอบทดสอบที่ซ่อน GPU)
     $childEnv = @{ CUDA_DEVICE_ORDER = 'PCI_BUS_ID' }
     if ($env:CUDA_VISIBLE_DEVICES) { $childEnv['CUDA_VISIBLE_DEVICES'] = $env:CUDA_VISIBLE_DEVICES }
+    if ($Agent -and $UsePreset) {
+        # [2026-12-15] เปิดเครื่องมือในตัวให้ router ตัวเดียว: โปรเซสโมเดลสืบทอดตัวแปรนี้ด้วย แต่ agent = off ใน [*] ของ preset ชนะ
+        $childEnv['LLAMA_ARG_AGENT'] = '1'
+        if (-not (Select-String -LiteralPath $PresetPath -Pattern '^\s*agent\s*=\s*off\s*$' -Quiet)) {
+            Write-Host "        คำเตือน: ไม่พบ agent = off ใน [*] ของ $UserIni — โปรแกรมในเครื่องสั่งรันคำสั่งผ่านโปรเซสโมเดลได้โดยไม่มีโทเคน" -ForegroundColor Yellow
+        }
+    }
     # working directory = C:\ เพื่อให้เครื่องมือที่ใช้ path สัมพัทธ์เข้าถึงได้ทั้งไดรฟ์
     $h = Start-CleanProcess $Server $argv 'C:\' "$LogDir\$LlamaLogName.out.log" "$LogDir\$LlamaLogName.err.log" $childEnv
+    # ทางสำรองของ Start-CleanProcess ตั้งตัวแปรไว้ใน env ของตัวเปิดเอง — เอาออก ไม่ให้ติดไปถึงบริการที่เปิดทีหลัง
+    Remove-Item -LiteralPath Env:\LLAMA_ARG_AGENT -ErrorAction SilentlyContinue
     if (-not $h) {
         Write-Host '        เปิด llama-server ไม่ได้' -ForegroundColor Red
         return $null
@@ -804,6 +837,7 @@ function Start-RouterWithFallback {
         }
     }
     Write-Host '  [2/4] llama-server: เปิดแบบ router ด้วยค่าแบบเดิม (ไม่ได้จัด GPU อัตโนมัติ)' -ForegroundColor Yellow
+    if ($Agent) { Write-Host '        โหมดนี้โปรแกรมในเครื่องสั่งรันคำสั่งผ่านโปรเซสโมเดลได้โดยไม่มีโทเคน — ใช้ชั่วคราวเท่านั้น' -ForegroundColor Yellow }
     return 'legacy'
 }
 
